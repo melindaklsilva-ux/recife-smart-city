@@ -1,10 +1,11 @@
-# recife-smart-city
-Projeto de cidade inteligente inspirado em Recife, com infraestrutura urbana sustentável, gestão hídrica e microgeração de energia.
+# 🌆 Recife Smart City
 
-EQUIPE:
+Projeto de cidade inteligente inspirado em Recife, com foco em infraestrutura urbana sustentável, gestão hídrica e microgeração de energia.
 
-Alícia Daiane
+---
 
-Lais Karina
+## 👥 Equipe
 
-Melinda Lima 
+- **Alícia Daiane**
+- **Laís Karina**
+- **Melinda Lima**
