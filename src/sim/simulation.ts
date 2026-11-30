@@ -291,16 +291,19 @@ export class CitySimulation {
       dCentro: demandQ('dCentro'),
       dNorte: demandQ('dNorte'),
       dSul: demandQ('dSul'),
+      dBoaVista: demandQ('dBoaVista'),
       dOrla: demandQ('dOrla'),
     };
 
-    const L5 = 120, L7 = 116, L10 = 128, L12 = 112, L13 = 14, L6 = 26, L8 = 32, L9 = 58, L11 = 12;
+    const L5 = 120, L7 = 116, L10 = 128, L12 = 112, L13 = 14, L6 = 26, L8 = 32, L9 = 58, L11 = 12, L14 = 218, L15 = 56;
     const qL10 = shares.dSul + shares.dOrla;
     const qL12 = shares.dOrla;
 
     // pressão disponível em jSul
     const hResPot = resPot.surface;
     const hJOeste = hResPot - hf(totalQ, 250, L5);
+    // tronco Boa Vista sai do nó Oeste e desce até a habitação popular
+    const hJBoaVista = hJOeste - hf(totalQ, 250, L14);
     const hJCentral = hJOeste - hf(totalQ, 235, L7);
     const hJSul = hJCentral - hf(qL10, 190, L10);
 
@@ -313,12 +316,13 @@ export class CitySimulation {
 
     const hJOrla = hJSul - hf(qL12, 190, L12) - this.turbineHead.T2;
 
-    // pressão nos cinco distritos de consumo (m c.a.)
+    // pressão nos seis distritos de consumo (m c.a.)
     const pressures = [
       hJOeste - hf(shares.dOeste, 150, L6) - terrainHeight(NODE_BY_ID.dOeste.x, NODE_BY_ID.dOeste.z),
       hJCentral - hf(shares.dCentro, 150, L8) - terrainHeight(NODE_BY_ID.dCentro.x, NODE_BY_ID.dCentro.z),
       hJCentral - hf(shares.dNorte, 150, L9) - terrainHeight(NODE_BY_ID.dNorte.x, NODE_BY_ID.dNorte.z),
       hJSul - hf(shares.dSul, 150, L11) - terrainHeight(NODE_BY_ID.dSul.x, NODE_BY_ID.dSul.z),
+      hJBoaVista - hf(shares.dBoaVista, 150, L15) - terrainHeight(NODE_BY_ID.dBoaVista.x, NODE_BY_ID.dBoaVista.z),
       hJOrla - hf(shares.dOrla, 150, L13) - terrainHeight(NODE_BY_ID.dOrla.x, NODE_BY_ID.dOrla.z),
     ];
     this.minPressure = Math.min(...pressures);
