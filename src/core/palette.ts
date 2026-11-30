@@ -29,6 +29,8 @@ export const PAL = {
   roofTileDark: 0x96502f,
   glass: 0x53768c,
   glassDark: 0x2f4d60,
+  /** janelas acesas à noite */
+  windowLight: [0xffd9a0, 0xffe3b0, 0xffc98a, 0xf6e2bd, 0xffdcb8],
 
   // vegetação
   leaf: [0x4f8a3c, 0x5f9b45, 0x3f7a36, 0x6aa84f, 0x447f4a],
