@@ -65,7 +65,7 @@ export function buildTerrain(scene: THREE.Scene): TerrainResult {
       const noise = n1 * 0.5 + 0.5;
 
       if (x > 124) {
-        const t = smoothstep(124, 143, x);
+        const t = smoothstep(140, 162, x);
         c.copy(sand).lerp(sandWet, t * 0.75);
         if (y < -0.2) c.lerp(mud, 0.45);
         c.offsetHSL(0, 0, (noise - 0.5) * 0.03);
@@ -103,35 +103,9 @@ export function buildTerrain(scene: THREE.Scene): TerrainResult {
   scene.add(ground);
 
   /* ---------------- corpos d'água ---------------- */
+  // mar e rio Capibaribe são construídos em water.ts (shader próprio)
   const normalMap = waterNormalMap();
 
-  const waterMesh = (
-    w: number, d: number, cx: number, cz: number, y: number,
-    color: number, opacity: number, repX: number, repY: number, roughness: number,
-  ) => {
-    const g = new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2);
-    // metalness alto sem environment map deixaria a água preta
-    const mat = new THREE.MeshStandardMaterial({
-      color,
-      roughness,
-      metalness: 0.04,
-      transparent: true,
-      opacity,
-      emissive: new THREE.Color(color).multiplyScalar(0.22),
-      normalMap: normalMap.clone(),
-      normalScale: new THREE.Vector2(0.35, 0.35),
-    });
-    mat.normalMap!.repeat.set(repX, repY);
-    mat.normalMap!.needsUpdate = true;
-    const m = new THREE.Mesh(g, mat);
-    m.position.set(cx, y, cz);
-    return m;
-  };
-
-  // mar
-  scene.add(waterMesh(430, 760, 355, 20, 0, PAL.sea, 0.95, 30, 48, 0.22));
-  // rio Capibaribe
-  scene.add(waterMesh(420, 66, -70, -186, 0.72, PAL.river, 0.95, 24, 5, 0.3));
   // espelho d'água do parque
   const pond = new THREE.Mesh(
     new THREE.CircleGeometry(13, 28).rotateX(-Math.PI / 2),
@@ -143,16 +117,6 @@ export function buildTerrain(scene: THREE.Scene): TerrainResult {
   pond.material.normalMap!.repeat.set(4, 4);
   pond.position.set(-108, terrainHeight(-108, -18) + 0.35, -18);
   scene.add(pond);
-
-  // espuma na arrebentação
-  for (let i = 0; i < 2; i++) {
-    const g = new THREE.PlaneGeometry(2.4 + i, 470, 1, 1).rotateX(-Math.PI / 2);
-    const foam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-      color: 0xffffff, transparent: true, opacity: 0.42 - i * 0.15, depthWrite: false,
-    }));
-    foam.position.set(146.5 + i * 4.5, 0.06, 20);
-    scene.add(foam);
-  }
 
   return { groundMat };
 }
