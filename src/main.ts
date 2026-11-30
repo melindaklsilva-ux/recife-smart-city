@@ -8,6 +8,7 @@ import { buildSmartBins } from './city/smartBins';
 import { buildBuildings } from './city/buildings';
 import { buildGreenery } from './city/greenery';
 import { buildGreenhouse } from './city/greenhouse';
+import { buildCentralPark } from './city/centralPark';
 import { buildInfrastructure } from './city/infrastructure';
 import { Crowd } from './city/npcs';
 import { CitySimulation } from './sim/simulation';
@@ -29,7 +30,12 @@ engine.scene.add(buildings.group, buildings.solarGroup);
 
 const greenery = buildGreenery(buildings.stats.occupied);
 engine.scene.add(greenery.group);
-engine.scene.add(buildGreenhouse().group);
+
+// estufa e praça central — o coração do projeto
+const greenhouse = buildGreenhouse();
+engine.scene.add(greenhouse.group);
+const park = buildCentralPark();
+engine.scene.add(park.group);
 
 const infra = buildInfrastructure();
 engine.scene.add(infra.group);
@@ -67,13 +73,14 @@ const layerState: Record<LayerKey, boolean> = {
   hidraulica: true, energia: true, mobilidade: true, urbana: true,
 };
 
-const CITY_VIEW = { x: -20, z: 10, dist: 400 };
+const CITY_VIEW = { x: -32, z: 8, dist: 370 };
 const INFRA_VIEW = { x: -20, z: 6, dist: 215 };
 
 function setMode(m: Mode) {
   mode = m;
   hud.setMode(m);
   greenery.group.visible = m !== 'infra';
+  park.group.visible = m !== 'infra';
   const view = m === 'infra' ? INFRA_VIEW : m === 'city' ? CITY_VIEW : null;
   if (view) engine.rig.focus(view.x, view.z, view.dist);
 }
@@ -176,6 +183,8 @@ function frame(dt: number, t: number) {
   // acende janelas dos prédios e postes conforme anoitece
   buildings.setNight(engine.nightLevel);
   streets.nightGlow.setNight(engine.nightLevel);
+  greenhouse.setNight(engine.nightLevel);
+  park.setNight(engine.nightLevel);
 
   hudTimer += dt;
   if (hudTimer > 0.18) {

@@ -165,6 +165,8 @@ export function addLeisurePaths(g: NavGraph) {
   const loops: [number, number][][] = [
     // contorno da estufa dentro do parque
     [[-79, -34], [37, -34], [37, 40], [-79, 40], [-79, -34]],
+    // rotunda da praça central (contorna a fonte)
+    [[12, -18], [42, -18], [42, 22], [12, 22], [12, -18]],
     // alameda do calçadão
     [[134, -120], [134, 186]],
     // alameda do parque linear sul

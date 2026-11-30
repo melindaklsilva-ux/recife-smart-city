@@ -75,6 +75,8 @@ export function buildGreenery(occupied: Rect[]): { group: THREE.Group } {
 
   const blocked: Rect[] = [
     { x0: GREENHOUSE.x - GREENHOUSE.w / 2, z0: GREENHOUSE.z - GREENHOUSE.d / 2, x1: GREENHOUSE.x + GREENHOUSE.w / 2, z1: GREENHOUSE.z + GREENHOUSE.d / 2 },
+    // praça pavimentada a leste da estufa: fica livre de mata para destacar a rotunda
+    { x0: GREENHOUSE.x + GREENHOUSE.w / 2 + 3, z0: PARK.z0 + 1, x1: PARK.x1 - 1, z1: PARK.z1 - 1 },
     ...occupied,
   ];
   const free = (x: number, z: number, m = 2) => !blocked.some((r) => inRect(x, z, r, m));
@@ -205,7 +207,10 @@ export function buildGreenery(occupied: Rect[]): { group: THREE.Group } {
 
   // canteiros e gramados
   const b = new GeoBatch();
-  b.add(pad(PARK.x0 + 3, PARK.z0 + 3, PARK.x1 - 3, PARK.z1 - 3, 0.12, PAL.grass));
+  // o gramado termina antes da praça pavimentada a leste da estufa,
+  // para não haver duas superfícies disputando a mesma cota
+  const plazaEdge = GREENHOUSE.x + GREENHOUSE.w / 2 + 5.8;
+  b.add(pad(PARK.x0 + 3, PARK.z0 + 3, plazaEdge, PARK.z1 - 3, 0.12, PAL.grass));
   b.add(pad(GREENHOUSE.x - GREENHOUSE.w / 2 - 6, GREENHOUSE.z - GREENHOUSE.d / 2 - 6, GREENHOUSE.x + GREENHOUSE.w / 2 + 6, GREENHOUSE.z + GREENHOUSE.d / 2 + 6, 0.06, 0x7fa86a));
   for (let i = 0; i < 5; i++) {
     const z = 58 + i * 14;
