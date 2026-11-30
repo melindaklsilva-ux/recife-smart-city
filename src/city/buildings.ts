@@ -14,6 +14,8 @@ export interface BuildingStats {
 interface Ctx {
   body: GeoBatch;
   glass: GeoBatch;
+  /** janelas acesas à noite (material sem iluminação, acionado pelo ciclo dia/noite) */
+  lit: GeoBatch;
   roof: GeoBatch;
   solar: GeoBatch;
   detail: GeoBatch;
@@ -41,7 +43,7 @@ function reserve(ctx: Ctx, cx: number, cz: number, w: number, d: number) {
 /* ------------------------------------------------------------------ */
 
 function colonial(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: number, floors: number) {
-  const { body, glass, roof, detail, solar } = ctx;
+  const { body, glass, lit, roof, detail, solar } = ctx;
   const base = terrainHeight(cx, cz);
   const floorH = 3.4;
   const h = floors * floorH;
@@ -68,6 +70,7 @@ function colonial(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: n
         detail.add(box(2.6, 0.14, 1.3, pick(ctx.rnd, [0xb8503f, 0x2f7f76, 0xd9a13c]), dx, base + 2.9, dz, rot));
       } else {
         glass.add(box(1.05, 1.75, 0.14, 0x33455a, wx, y, wz, rot));
+        if (ctx.rnd() < 0.5) lit.add(box(0.92, 1.6, 0.1, pick(ctx.rnd, PAL.windowLight), wx, y, wz, rot));
         const [s1x, s1z] = local(cx, cz, rot, lx - 0.75, d / 2 + 0.07);
         const [s2x, s2z] = local(cx, cz, rot, lx + 0.75, d / 2 + 0.07);
         detail.add(box(0.36, 1.8, 0.1, pick(ctx.rnd, [0xf4efe2, 0x2f6f66, 0x8a5a3b]), s1x, y, s1z, rot));
@@ -95,7 +98,7 @@ function colonial(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: n
 
 
 function housingTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: number, floors: number) {
-  const { body, glass, detail, solar } = ctx;
+  const { body, glass, lit, detail, solar } = ctx;
   const base = terrainHeight(cx, cz);
   const floorH = 2.95;
   const h = floors * floorH;
@@ -111,6 +114,7 @@ function housingTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, ro
       const lx = -w / 2 + (w / units) * (u + 0.5);
       const [wx, wz] = local(cx, cz, rot, lx + 0.9, d / 2 + 0.05);
       glass.add(box(1.1, 1.3, 0.13, 0x2f4256, wx, y + 0.55, wz, rot));
+      if (ctx.rnd() < 0.55) lit.add(box(1.0, 1.2, 0.1, pick(ctx.rnd, PAL.windowLight), wx, y + 0.55, wz, rot));
       // varanda
       const [bx, bz] = local(cx, cz, rot, lx - 1.2, d / 2 + 0.62);
       detail.add(box(2.6, 0.14, 1.3, 0xe4dccd, bx, base + f * floorH + 0.55, bz, rot));
@@ -134,7 +138,7 @@ function housingTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, ro
 }
 
 function modernTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: number, floors: number) {
-  const { body, glass, detail, solar } = ctx;
+  const { body, glass, lit, detail, solar } = ctx;
   const base = terrainHeight(cx, cz);
   const floorH = 3.5;
   const h = floors * floorH;
@@ -144,9 +148,19 @@ function modernTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot
   body.add(box(w, h, d, shell, cx, base - 0.4, cz, rot));
   body.add(box(w + 0.5, 0.5, d + 0.5, 0xcfd6d8, cx, base - 0.4, cz, rot));
 
+  const bandSegs = Math.max(3, Math.round(w / 3.2));
   for (let f = 1; f < floors; f++) {
     const y = base + f * floorH;
     glass.add(box(w + 0.22, 1.85, d + 0.22, f % 3 === 0 ? PAL.glassDark : PAL.glass, cx, y + 0.7, cz, rot));
+    // andares iluminados, em trechos (escritórios/apartamentos ocupados)
+    if (ctx.rnd() < 0.6) {
+      for (let s = 0; s < bandSegs; s++) {
+        if (ctx.rnd() < 0.45) continue;
+        const lx = -w / 2 + (w / bandSegs) * (s + 0.5);
+        const [lxw, lzw] = local(cx, cz, rot, lx, d / 2 + 0.16);
+        lit.add(box(w / bandSegs - 0.5, 1.45, 0.1, pick(ctx.rnd, PAL.windowLight), lxw, y + 0.7, lzw, rot));
+      }
+    }
   }
   // lobby
   glass.add(box(w + 0.3, 3.1, d + 0.3, PAL.glassDark, cx, base + 0.2, cz, rot));
@@ -176,7 +190,7 @@ function modernTower(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot
 }
 
 function mixedUse(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: number, floors: number) {
-  const { body, glass, detail, solar } = ctx;
+  const { body, glass, lit, detail, solar } = ctx;
   const base = terrainHeight(cx, cz);
   const floorH = 3.2;
   const h = floors * floorH;
@@ -187,6 +201,9 @@ function mixedUse(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: n
 
   // térreo comercial
   glass.add(box(w - 0.6, 2.7, d + 0.14, PAL.glassDark, cx, base + 0.15, cz, rot));
+  // vitrine do térreo acesa
+  const [gfx, gfz] = local(cx, cz, rot, 0, d / 2 + 0.2);
+  lit.add(box(w - 1.4, 2.1, 0.1, 0xffe3b0, gfx, base + 0.25, gfz, rot));
   for (let i = 0; i < 3; i++) {
     const [ax, az] = local(cx, cz, rot, -w * 0.3 + i * (w * 0.3), d / 2 + 1.0);
     detail.add(box(w * 0.24, 0.12, 1.9, pick(ctx.rnd, [0xb8503f, 0x2f7f76, 0xd9a13c, 0x3a6f9e]), ax, base + 3.1, az, rot));
@@ -198,6 +215,7 @@ function mixedUse(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: n
       const lx = -w / 2 + (w / cols) * (c + 0.5);
       const [wx, wz] = local(cx, cz, rot, lx, d / 2 + 0.04);
       glass.add(box(w / cols - 0.7, 1.5, 0.14, 0x30485c, wx, y, wz, rot));
+      if (ctx.rnd() < 0.5) lit.add(box(w / cols - 0.9, 1.35, 0.1, pick(ctx.rnd, PAL.windowLight), wx, y, wz, rot));
     }
     const [sx, sz] = local(cx, cz, rot, 0, d / 2 + 0.16);
     body.add(box(w + 0.1, 0.16, 0.2, 0xd8d2c4, sx, y - 0.3, sz, rot));
@@ -213,7 +231,7 @@ function mixedUse(ctx: Ctx, cx: number, cz: number, w: number, d: number, rot: n
 /* ------------------------------------------------------------------ */
 
 function church(ctx: Ctx, cx: number, cz: number) {
-  const { body, glass, roof, detail } = ctx;
+  const { body, glass, lit, roof, detail } = ctx;
   const base = terrainHeight(cx, cz);
   body.add(box(24, 12, 16, 0xf0e6d2, cx, base, cz));
   body.add(box(25, 0.5, 17, 0xe3d8c2, cx, base + 11.6, cz));
@@ -221,6 +239,9 @@ function church(ctx: Ctx, cx: number, cz: number) {
   glass.add(box(2.6, 5.2, 0.3, 0x2f4256, cx, base + 4.2, cz + 8.05));
   glass.add(box(1.4, 3.4, 0.3, 0x2f4256, cx - 7, base + 5.4, cz + 8.05));
   glass.add(box(1.4, 3.4, 0.3, 0x2f4256, cx + 7, base + 5.4, cz + 8.05));
+  lit.add(box(2.3, 4.7, 0.14, 0xffd9a0, cx, base + 4.2, cz + 8.2));
+  lit.add(box(1.2, 3.0, 0.14, 0xffe3b0, cx - 7, base + 5.4, cz + 8.2));
+  lit.add(box(1.2, 3.0, 0.14, 0xffe3b0, cx + 7, base + 5.4, cz + 8.2));
   for (const s of [-1, 1]) {
     body.add(box(6, 19, 6, 0xe9dfc9, cx + s * 11, base, cz + 5));
     roof.add(hipRoof(6.6, 6.6, 2.4, PAL.roofTileDark, cx + s * 11, base + 19, cz + 5));
@@ -231,7 +252,7 @@ function church(ctx: Ctx, cx: number, cz: number) {
 }
 
 function school(ctx: Ctx, cx: number, cz: number) {
-  const { body, glass, roof, detail } = ctx;
+  const { body, glass, lit, roof, detail } = ctx;
   const base = terrainHeight(cx, cz);
   body.add(box(40, 8.5, 16, 0xefe8d8, cx, base, cz));
   body.add(box(41, 0.5, 17, 0xd9d0bc, cx, base + 8.2, cz));
@@ -239,6 +260,10 @@ function school(ctx: Ctx, cx: number, cz: number) {
   for (let i = 0; i < 7; i++) {
     glass.add(box(3.4, 2.1, 0.16, 0x30485c, cx - 17 + i * 5.6, base + 1.4, cz + 8.05));
     glass.add(box(3.4, 1.7, 0.16, 0x30485c, cx - 17 + i * 5.6, base + 5.2, cz + 8.05));
+    if (ctx.rnd() < 0.55) {
+      lit.add(box(3.1, 1.9, 0.1, pick(ctx.rnd, PAL.windowLight), cx - 17 + i * 5.6, base + 1.45, cz + 8.2));
+      if (ctx.rnd() < 0.5) lit.add(box(3.1, 1.5, 0.1, pick(ctx.rnd, PAL.windowLight), cx - 17 + i * 5.6, base + 5.2, cz + 8.2));
+    }
   }
   // quadra poliesportiva
   const qx = cx + 4, qz = cz + 20;
@@ -361,13 +386,22 @@ function perimeter(ctx: Ctx, b: BlockDef, floors: number) {
   // interior: pátio com árvores é preenchido em greenery
 }
 
-export function buildBuildings(): { group: THREE.Group; stats: BuildingStats; solarGroup: THREE.Group } {
+export interface BuildingsResult {
+  group: THREE.Group;
+  stats: BuildingStats;
+  solarGroup: THREE.Group;
+  /** acende/apaga as janelas conforme a noite avança (0 = dia, 1 = noite) */
+  setNight(night: number): void;
+}
+
+export function buildBuildings(): BuildingsResult {
   const group = new THREE.Group();
   group.name = 'edificios';
 
   const ctx: Ctx = {
     body: new GeoBatch(),
     glass: new GeoBatch(),
+    lit: new GeoBatch(),
     roof: new GeoBatch(),
     solar: new GeoBatch(),
     detail: new GeoBatch(),
@@ -387,11 +421,33 @@ export function buildBuildings(): { group: THREE.Group; stats: BuildingStats; so
   group.add(ctx.roof.mesh(matRoof));
   group.add(ctx.detail.mesh(matDetail));
 
+  const matLit = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const litMesh = ctx.lit.mesh(matLit, false, false);
+  litMesh.name = 'janelas-iluminadas';
+  litMesh.renderOrder = 1;
+  litMesh.visible = false;
+  group.add(litMesh);
+
   const solarGroup = new THREE.Group();
   solarGroup.name = 'energia-solar';
   solarGroup.add(ctx.solar.mesh(vcMaterial({ roughness: 0.25, metalness: 0.65 })));
 
   ctx.stats.pvKwp = Math.round(ctx.stats.pvKwp);
 
-  return { group, stats: ctx.stats, solarGroup };
+  return {
+    group,
+    stats: ctx.stats,
+    solarGroup,
+    setNight(night: number) {
+      const n = THREE.MathUtils.clamp(night, 0, 1);
+      matLit.opacity = n;
+      litMesh.visible = n > 0.03;
+    },
+  };
 }
