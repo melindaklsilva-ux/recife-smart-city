@@ -1,0 +1,30 @@
+# Dependências
+node_modules/
+
+# Saída de build (gerada, não versionar)
+dist/
+
+# Metadados locais do Freebuff (não publicar)
+.freebuff/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variáveis de ambiente (caso existam no futuro)
+.env
+.env.*
+!.env.example
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
