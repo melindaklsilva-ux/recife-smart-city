@@ -9,6 +9,8 @@ export class Engine {
   readonly rig: CameraRig;
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
+  /** 0 = dia claro, 1 = noite fechada (usado para acender as luzes da cidade) */
+  nightLevel = 0;
   private skyMat: THREE.ShaderMaterial;
   private clock = new THREE.Clock();
   private elapsed = 0;
@@ -113,12 +115,16 @@ export class Engine {
       Math.sin(az) * Math.cos(el),
     ).normalize();
     this.sun.position.copy(dir).multiplyScalar(420).add(new THREE.Vector3(-20, 0, 10));
-    this.sun.intensity = 0.15 + 2.05 * day * day;
-    this.sun.color.setHex(day > 0.55 ? 0xfff4e0 : 0xffd0a0);
+    // noite: 0 perto do pôr do sol, 1 quando o sol já está abaixo do horizonte
+    this.nightLevel = THREE.MathUtils.clamp((0.22 - elev) * 5, 0, 1);
 
-    this.hemi.intensity = 0.22 + 0.72 * day;
-    this.hemi.color.setHex(day > 0.5 ? 0xdcefff : 0x38476b);
-    this.hemi.groundColor.setHex(day > 0.5 ? 0x6a6350 : 0x14181f);
+    // à noite o sol vira luar (azulado e fraco), para a cidade não ficar preta
+    this.sun.intensity = 0.3 + 1.9 * day * day;
+    this.sun.color.setHex(day > 0.55 ? 0xfff4e0 : day > 0.12 ? 0xffd0a0 : 0x9db4dd);
+
+    this.hemi.intensity = 0.3 + 0.64 * day;
+    this.hemi.color.setHex(day > 0.5 ? 0xdcefff : 0x4a5b7e);
+    this.hemi.groundColor.setHex(day > 0.5 ? 0x6a6350 : 0x1c2331);
 
     const topDay = new THREE.Color(0x3c8fd0);
     const botDay = new THREE.Color(0xdcecf2);
