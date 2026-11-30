@@ -5,6 +5,11 @@ import { PAL } from '../core/palette';
 import { terrainHeight } from '../core/heightmap';
 import { NavGraph, buildBikeGraph, buildWalkGraph, addLeisurePaths } from './nav';
 
+export interface NightGlow {
+  /** 0 = dia (luzes apagadas), 1 = noite (postes acesos com halo e poça de luz) */
+  setNight(night: number): void;
+}
+
 export interface StreetResult {
   group: THREE.Group;
   walkGraph: NavGraph;
@@ -13,6 +18,24 @@ export interface StreetResult {
   tramGroup: THREE.Group;
   furnitureGroup: THREE.Group;
   tram: TramSystem;
+  nightGlow: NightGlow;
+}
+
+/** textura radial usada nos halos dos postes e nas poças de luz no chão */
+function glowTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,231,190,1)');
+  g.addColorStop(0.32, 'rgba(255,209,150,0.42)');
+  g.addColorStop(1, 'rgba(255,196,130,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 /** percurso do bonde com cantos arredondados */
@@ -275,6 +298,7 @@ export function buildStreets(): StreetResult {
 
   /* ------------------- mobiliário e sensores ------------------- */
   const lampHeads = new GeoBatch();
+  const lampTips: [number, number, number][] = [];
   for (const r of main) {
     const off = r.width / 2 + 3.9;
     const len = r.to - r.from;
@@ -292,6 +316,7 @@ export function buildStreets(): StreetResult {
         const az = r.dir === 'ns' ? 0 : -s * 0.9;
         bFurn.add(box(r.dir === 'ns' ? 1.9 : 0.12, 0.12, r.dir === 'ns' ? 0.12 : 1.9, 0x707a80, x + ax * 0.5, y + 4.75, z + az * 0.5));
         lampHeads.add(box(0.68, 0.16, 0.3, 0xf2e2bc, x + ax, y + 4.6, z + az));
+        lampTips.push([x + ax, y + 4.68, z + az]);
         if (i % 3 === 1) {
           bFurn.add(cylinder(0.28, 0.24, 0.86, 8, 0x3b7f7a, x + 0.9, y, z + 0.9));
           bFurn.add(cylinder(0.3, 0.3, 0.08, 8, 0x2c4a48, x + 0.9, y + 0.86, z + 0.9));
@@ -350,14 +375,46 @@ export function buildStreets(): StreetResult {
   const furnitureGroup = new THREE.Group();
   furnitureGroup.name = 'infraestrutura-urbana';
   furnitureGroup.add(bFurn.mesh(vcMaterial({ roughness: 0.75, metalness: 0.1 }), true, true));
-  const lampMesh = lampHeads.mesh(
-    new THREE.MeshStandardMaterial({
-      color: 0xfff1cf, emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.4,
-    }),
-    false, false,
-  );
+  const lampMat = new THREE.MeshStandardMaterial({
+    color: 0xfff1cf, emissive: 0xffd9a0, emissiveIntensity: 0.25, roughness: 0.4,
+  });
+  const lampMesh = lampHeads.mesh(lampMat, false, false);
   lampMesh.name = 'luminarias';
   furnitureGroup.add(lampMesh);
+
+  /* ------------- iluminação noturna dos postes ------------- */
+  const tex = glowTexture();
+  const nightGroup = new THREE.Group();
+  nightGroup.name = 'iluminacao-noturna';
+
+  const haloMat = new THREE.SpriteMaterial({
+    map: tex, color: 0xffd9a0, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  for (const [x, y, z] of lampTips) {
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(x, y + 0.1, z);
+    halo.scale.set(7.5, 7.5, 1);
+    nightGroup.add(halo);
+  }
+
+  // poças de luz projetadas no chão, sob cada luminária
+  const pools = new GeoBatch();
+  for (const [x, , z] of lampTips) {
+    const disc = new THREE.PlaneGeometry(15, 15);
+    disc.rotateX(-Math.PI / 2);
+    disc.translate(x, terrainHeight(x, z) + 0.26, z);
+    pools.add(disc);
+  }
+  const poolMat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const poolMesh = pools.mesh(poolMat, false, false);
+  poolMesh.name = 'pocas-de-luz';
+  poolMesh.renderOrder = 3;
+  nightGroup.add(poolMesh);
+  furnitureGroup.add(nightGroup);
 
   group.add(bikeGroup, tramGroup, furnitureGroup);
 
@@ -372,5 +429,15 @@ export function buildStreets(): StreetResult {
   addLeisurePaths(walkGraph);
   const bikeGraph = buildBikeGraph(ROADS);
 
-  return { group, walkGraph, bikeGraph, bikeGroup, tramGroup, furnitureGroup, tram };
+  const nightGlow: NightGlow = {
+    setNight(night: number) {
+      const n = THREE.MathUtils.clamp(night, 0, 1);
+      lampMat.emissiveIntensity = 0.25 + 2.6 * n;
+      haloMat.opacity = 0.9 * n;
+      poolMat.opacity = 0.7 * n;
+      nightGroup.visible = n > 0.03;
+    },
+  };
+
+  return { group, walkGraph, bikeGraph, bikeGroup, tramGroup, furnitureGroup, tram, nightGlow };
 }
