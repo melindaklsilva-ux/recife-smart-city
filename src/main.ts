@@ -160,6 +160,9 @@ function frame(dt: number, t: number) {
   const snap = sim.snapshot();
   infra.update(snap, dt, t);
   engine.setTimeOfDay(snap.hour);
+  // acende janelas dos prédios e postes conforme anoitece
+  buildings.setNight(engine.nightLevel);
+  streets.nightGlow.setNight(engine.nightLevel);
 
   hudTimer += dt;
   if (hudTimer > 0.18) {
