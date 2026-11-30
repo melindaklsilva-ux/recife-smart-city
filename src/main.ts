@@ -9,6 +9,8 @@ import { buildBuildings } from './city/buildings';
 import { buildGreenery } from './city/greenery';
 import { buildGreenhouse } from './city/greenhouse';
 import { buildCentralPark } from './city/centralPark';
+import { buildBeachfront } from './city/beachfront';
+import { buildWater } from './city/water';
 import { buildInfrastructure } from './city/infrastructure';
 import { Crowd } from './city/npcs';
 import { CitySimulation } from './sim/simulation';
@@ -21,6 +23,10 @@ const engine = new Engine(canvas);
 /* cidade                                                              */
 /* ------------------------------------------------------------------ */
 const terrain = buildTerrain(engine.scene);
+
+// mar com ondas, espuma e brilho animados
+const water = buildWater();
+engine.scene.add(water.group);
 
 const streets = buildStreets();
 engine.scene.add(streets.group);
@@ -36,6 +42,10 @@ const greenhouse = buildGreenhouse();
 engine.scene.add(greenhouse.group);
 const park = buildCentralPark();
 engine.scene.add(park.group);
+
+// orla: calçadão, mureta, barracas e guarda-sóis
+const beach = buildBeachfront();
+engine.scene.add(beach.group);
 
 const infra = buildInfrastructure();
 engine.scene.add(infra.group);
@@ -81,6 +91,7 @@ function setMode(m: Mode) {
   hud.setMode(m);
   greenery.group.visible = m !== 'infra';
   park.group.visible = m !== 'infra';
+  beach.group.visible = m !== 'infra';
   const view = m === 'infra' ? INFRA_VIEW : m === 'city' ? CITY_VIEW : null;
   if (view) engine.rig.focus(view.x, view.z, view.dist);
 }
@@ -185,6 +196,8 @@ function frame(dt: number, t: number) {
   streets.nightGlow.setNight(engine.nightLevel);
   greenhouse.setNight(engine.nightLevel);
   park.setNight(engine.nightLevel);
+  beach.setNight(engine.nightLevel);
+  water.update(dt, engine.nightLevel, (engine.scene.fog as THREE.Fog).color);
 
   hudTimer += dt;
   if (hudTimer > 0.18) {
@@ -192,7 +205,7 @@ function frame(dt: number, t: number) {
     hud.update(snap, project);
     hud.refreshTurbine(snap);
   }
-};
+}
 
 engine.start();
 

@@ -34,10 +34,10 @@ export function terrainHeight(x: number, z: number): number {
   // Morro do Parque — suporta o reservatório de pluviais
   h += 3.4 * Math.exp(-(((x + 122) ** 2) / 2400 + ((z - 12) ** 2) / 1800));
 
-  // praia: desce até abaixo do nível do mar
+  // praia larga (areia entre o calçadão e a arrebentação) e fundo do mar
   if (x > 126) {
-    const b = smoothstep(126, 150, x);
-    h = lerp(h, -1.1, b);
+    const b = smoothstep(126, 220, x);
+    h = lerp(h, -2.2, b);
   }
 
   // leito do rio ao norte
