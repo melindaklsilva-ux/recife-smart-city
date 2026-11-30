@@ -4,6 +4,7 @@ import { Engine } from './core/engine';
 import { POPULATION_TARGET } from './city/layout';
 import { buildTerrain } from './city/terrain';
 import { buildStreets } from './city/streets';
+import { buildSmartBins } from './city/smartBins';
 import { buildBuildings } from './city/buildings';
 import { buildGreenery } from './city/greenery';
 import { buildGreenhouse } from './city/greenhouse';
@@ -35,6 +36,13 @@ engine.scene.add(infra.group);
 
 const crowd = new Crowd(streets.walkGraph, streets.bikeGraph, 96, 30);
 engine.scene.add(crowd.group);
+
+// lixeiras inteligentes (sensor de calor na calçada, ligadas à camada urbana)
+const bins = buildSmartBins();
+engine.scene.add(bins.group);
+
+// buffer reaproveitado com as posições de quem circula (sensores das lixeiras)
+const people: number[] = [];
 
 /* ------------------------------------------------------------------ */
 /* simulação                                                           */
@@ -80,7 +88,10 @@ const hud = new Hud({
       streets.bikeGroup.visible = on;
       streets.tramGroup.visible = on;
     }
-    if (k === 'urbana') streets.furnitureGroup.visible = on;
+    if (k === 'urbana') {
+      streets.furnitureGroup.visible = on;
+      bins.group.visible = on;
+    }
   },
   onNet(n, on) {
     infra.setNetVisible(n, on);
@@ -151,6 +162,8 @@ function frame(dt: number, t: number) {
   engine.rig.update(dt);
   streets.tram.update(dt * Math.max(0.15, Math.min(1, sim.speed)));
   crowd.update(dt * (sim.speed === 0 ? 0.15 : 1), t);
+  crowd.peoplePositions(people);
+  bins.update(dt, engine.nightLevel, people);
 
   const blendGoal = mode === 'infra' ? 0 : 1;
   surfaceBlend += (blendGoal - surfaceBlend) * Math.min(1, dt * 5);

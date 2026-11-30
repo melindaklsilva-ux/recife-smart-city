@@ -241,6 +241,25 @@ export class Crowd {
     mesh.count = list.length;
   }
 
+  /** Posições [x, z, x, z, ...] de pedestres e ciclistas — usadas pelos sensores urbanos. */
+  peoplePositions(out: number[]) {
+    out.length = 0;
+    this.collectPositions(this.peds, this.walk, out);
+    this.collectPositions(this.bikes, this.bike, out);
+    return out;
+  }
+
+  private collectPositions(list: Agent[], g: NavGraph, out: number[]) {
+    for (const ag of list) {
+      const A = g.nodes[ag.a];
+      const B = g.nodes[ag.b];
+      const dx = B.x - A.x;
+      const dz = B.z - A.z;
+      const len = Math.hypot(dx, dz) || 1;
+      out.push(A.x + dx * ag.t - (dz / len) * ag.lane, A.z + dz * ag.t + (dx / len) * ag.lane);
+    }
+  }
+
   update(dt: number, time: number) {
     this.step(this.peds, this.walk, dt);
     this.step(this.bikes, this.bike, dt);
@@ -267,4 +286,3 @@ export class Crowd {
     this.birdMesh.instanceMatrix.needsUpdate = true;
   }
 }
-
