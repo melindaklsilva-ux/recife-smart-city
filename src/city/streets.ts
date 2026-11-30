@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROADS, TRAM_STATIONS } from './layout';
-import { GeoBatch, box, cylinder, pathRibbon, ribbon, vcMaterial } from '../core/geo';
+import { GeoBatch, box, cylinder, paint, pathRibbon, ribbon, vcMaterial } from '../core/geo';
 import { PAL } from '../core/palette';
 import { terrainHeight } from '../core/heightmap';
 import { NavGraph, buildBikeGraph, buildWalkGraph, addLeisurePaths } from './nav';
@@ -76,67 +76,135 @@ export class TramSystem {
   constructor(private curve: THREE.CatmullRomCurve3, private speed = 5.4) {
     this.len = curve.getLength();
     for (let i = 0; i < this.ts.length; i++) {
-      const car = this.buildCar(i === 0);
-      this.cars.push(car);
+      this.cars.push(this.buildCar());
     }
   }
 
-  private buildCar(leading: boolean) {
+  /** Bonde articulado com carroceria arredondada, janelas, portas e truques. */
+  private buildCar() {
     const g = new THREE.Group();
-    const white = new THREE.MeshStandardMaterial({ color: 0xe8eef1, roughness: 0.45, metalness: 0.15 });
-    const blue = new THREE.MeshStandardMaterial({ color: 0x2f8f8a, roughness: 0.5 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x2c4658, roughness: 0.15, metalness: 0.5 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x33383e, roughness: 0.7 });
+    const shell = new GeoBatch();
+    const glass = new GeoBatch();
+    const glow = new GeoBatch();
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 13), white);
-    body.position.y = 1.5;
-    body.castShadow = true;
-    g.add(body);
+    const W = 2.52;
+    const L = 13.2;
+    const y0 = 0.55; // altura do piso
+    const top = 2.42; // cinta do teto
+    const hw = W / 2;
 
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.6, 12.6), blue);
-    skirt.position.y = 0.72;
-    g.add(skirt);
+    // perfil lateral (comprimento × altura) extrudado na largura: dá os
+    // para-brisas inclinados e o vinco do teto sem blocos serrados
+    const prof = new THREE.Shape();
+    prof.moveTo(L / 2 - 0.3, y0);
+    prof.quadraticCurveTo(L / 2, y0, L / 2, y0 + 0.34);
+    prof.lineTo(L / 2, 1.78);
+    prof.quadraticCurveTo(L / 2, 2.12, L / 2 - 0.34, 2.34);
+    prof.lineTo(-L / 2 + 0.34, 2.34);
+    prof.quadraticCurveTo(-L / 2, 2.12, -L / 2, 1.78);
+    prof.lineTo(-L / 2, y0 + 0.34);
+    prof.quadraticCurveTo(-L / 2, y0, -L / 2 + 0.3, y0);
+    prof.lineTo(L / 2 - 0.3, y0);
+    const body = new THREE.ExtrudeGeometry(prof, {
+      depth: W - 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05,
+      bevelSegments: 2, curveSegments: 8,
+    });
+    body.rotateY(-Math.PI / 2);
+    body.translate((W - 0.1) / 2, 0, 0);
+    shell.add(paint(body, 0xf1f4f3));
+    const topY = top;
 
-    const winL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 11.4), glass);
-    winL.position.set(-1.3, 1.85, 0);
-    g.add(winL);
-    const winR = winL.clone();
-    winR.position.x = 1.3;
-    g.add(winR);
+    /** barra com inclinação em X (pantógrafo, para-brisas) */
+    const bar = (w: number, hh2: number, d: number, color: number, x: number, y: number, z: number, rx = 0) => {
+      const geo = new THREE.BoxGeometry(w, hh2, d);
+      if (rx) geo.rotateX(rx);
+      geo.translate(x, y, z);
+      return paint(geo, color);
+    };
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 12.4), white);
-    roof.position.y = 2.32;
-    g.add(roof);
-
-    // painéis fotovoltaicos no teto (complemento energético do bonde)
-    const pv = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 0.06, 9.2),
-      new THREE.MeshStandardMaterial({ color: 0x1d2b47, roughness: 0.25, metalness: 0.6 }),
-    );
-    pv.position.y = 2.45;
-    g.add(pv);
-
-    if (leading) {
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.1, 1.2), glass);
-      cab.position.set(0, 1.85, 6.2);
-      g.add(cab);
+    // saia estreita, estribo e para-choques (deixa os truques à mostra)
+    shell.add(box(1.46, 0.66, L - 1.9, 0x2b3538, 0, 0.16, 0));
+    shell.add(box(W + 0.06, 0.09, L - 0.2, 0xced6d4, 0, y0 - 0.1, 0));
+    for (const s of [-1, 1]) {
+      shell.add(box(W - 0.3, 0.34, 0.22, 0x3a4446, 0, y0 + 0.02, s * (L / 2 - 0.03)));
+      shell.add(box(W - 0.5, 0.5, 0.16, 0x2b3538, 0, 0.24, s * (L / 2 - 0.06)));
     }
 
-    // truques
-    for (const z of [-4.2, 4.2]) {
-      const axle = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 0.5), dark);
-      axle.position.set(0, 0.38, z);
-      g.add(axle);
+    // identidade visual: faixa turquesa e filete âmbar
+    for (const s of [-1, 1]) {
+      shell.add(box(0.05, 0.34, L - 1.0, 0x2f8f8a, s * (hw + 0.01), 0.98, 0));
+      shell.add(box(0.05, 0.09, L - 1.0, 0xe8a13c, s * (hw + 0.01), 0.86, 0));
+    }
+
+    // faixa de janelas, montantes e portas
+    for (const s of [-1, 1]) {
+      glass.add(box(0.06, 0.74, L - 1.5, 0x243b47, s * (hw + 0.02), 1.55, 0));
+      for (let z = -L / 2 + 1.3; z < L / 2 - 1.2; z += 1.55) {
+        shell.add(box(0.07, 0.78, 0.1, 0xe7edec, s * (hw + 0.025), 1.53, z));
+      }
+      for (const z of [-3.35, 3.35]) {
+        glass.add(box(0.07, 1.46, 1.12, 0x1d3038, s * (hw + 0.03), 0.68, z));
+        shell.add(box(0.08, 1.56, 0.1, 0xd9e0de, s * (hw + 0.035), 0.62, z - 0.61));
+        shell.add(box(0.08, 1.56, 0.1, 0xd9e0de, s * (hw + 0.035), 0.62, z + 0.61));
+      }
+    }
+
+    // frente e traseira: para-brisas inclinados, letreiro e faróis
+    const rake = 0.52;
+    for (const s of [-1, 1]) {
+      const zf = s * (L / 2 - 0.16);
+      const ws = new THREE.BoxGeometry(W - 0.42, 0.86, 0.07);
+      ws.rotateX(s * rake);
+      ws.translate(0, 2.0, zf);
+      glass.add(paint(ws, 0x243b47));
+      const sign = new THREE.BoxGeometry(W - 0.86, 0.26, 0.06);
+      sign.rotateX(s * rake);
+      sign.translate(0, 2.3, zf - s * 0.03);
+      glow.add(paint(sign, 0xf6e3b0));
+      for (const x of [-0.78, 0.78]) {
+        glow.add(box(0.32, 0.18, 0.07, 0xfff4d8, x, 1.06, s * (L / 2 + 0.01)));
+      }
+      shell.add(box(W - 0.7, 0.2, 0.1, 0x33403f, 0, 0.72, s * (L / 2 + 0.01)));
+    }
+
+    // teto: cinta clara, ar-condicionado e painéis fotovoltaicos
+    shell.add(box(W - 0.34, 0.1, L - 1.5, 0xd7dedb, 0, topY - 0.02, 0));
+    shell.add(box(1.42, 0.24, 2.4, 0x3c474a, 0, topY + 0.08, 1.9));
+    for (const x of [-0.52, 0.52]) {
+      shell.add(box(0.98, 0.05, 5.2, 0x1d2b47, x, topY + 0.08, -1.7));
     }
 
     // pantógrafo
-    const pant = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), dark);
-    pant.position.set(0.5, 2.8, -3);
-    pant.rotation.z = 0.5;
-    g.add(pant);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.06), dark);
-    bar.position.set(0.1, 3.1, -3);
-    g.add(bar);
+    shell.add(box(1.1, 0.08, 0.5, 0x8a9294, 0, topY + 0.08, -3.8));
+    for (const x of [-0.3, 0.3]) {
+      shell.add(bar(0.05, 1.15, 0.05, 0x4a5356, x, topY + 0.36, -3.55, 0.55));
+    }
+    shell.add(box(1.4, 0.05, 0.06, 0x9aa3a5, 0, topY + 0.71, -3.8));
+
+    // truques com rodas
+    for (const bz of [-4.1, 4.1]) {
+      shell.add(box(2.34, 0.34, 1.9, 0x2b3538, 0, 0.22, bz));
+      for (const s of [-1, 1]) {
+        for (const dz of [-0.6, 0.6]) {
+          const wheel = new THREE.CylinderGeometry(0.4, 0.4, 0.16, 14);
+          wheel.rotateZ(Math.PI / 2);
+          wheel.translate(s * 1.14, 0.4, bz + dz);
+          shell.add(paint(wheel, 0x23282a));
+        }
+      }
+    }
+
+    const matShell = vcMaterial({ roughness: 0.42, metalness: 0.25 });
+    const matGlass = new THREE.MeshStandardMaterial({
+      color: 0x2b4652, roughness: 0.1, metalness: 0.6,
+    });
+    const matGlow = new THREE.MeshStandardMaterial({
+      color: 0xfff3d8, emissive: 0xffd9a0, emissiveIntensity: 1.3, roughness: 0.4,
+    });
+
+    g.add(shell.mesh(matShell, true, true));
+    g.add(glass.mesh(matGlass, false, true));
+    g.add(glow.mesh(matGlow, false, false));
 
     return g;
   }
@@ -148,8 +216,8 @@ export class TramSystem {
       const p = this.curve.getPointAt(t);
       const n = this.curve.getPointAt((t + 0.004) % 1);
       const car = this.cars[i];
-      car.position.set(p.x, 0.62, p.z);
-      car.lookAt(n.x, 0.62, n.z);
+      car.position.set(p.x, 0.02, p.z);
+      car.lookAt(n.x, 0.02, n.z);
     }
   }
 }
@@ -220,6 +288,7 @@ export function buildStreets(): StreetResult {
       }
 
       // eixo central tracejado + faixas de bordo
+
       const len = Math.hypot(x1 - x0, z1 - z0);
       const n = Math.floor(len / 9);
       for (let i = 0; i < n; i++) {
