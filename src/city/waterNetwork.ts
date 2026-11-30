@@ -115,12 +115,14 @@ export const WNODES: WNode[] = [
   { id: 'jOeste', label: 'Nó de distribuição Oeste', short: 'ND-01', x: -120, z: -70, kind: 'junction', net: 'potavel' },
   { id: 'jCentral', label: 'Nó de distribuição Central', short: 'ND-02', x: -16, z: -36, kind: 'junction', net: 'potavel' },
   { id: 'jSul', label: 'Nó de distribuição Sul', short: 'ND-03', x: 2, z: 88, kind: 'junction', net: 'potavel' },
+  { id: 'jBoaVista', label: 'Nó de distribuição Boa Vista', short: 'ND-05', x: -178, z: 90, kind: 'junction', net: 'potavel' },
   { id: 'jOrla', label: 'Nó de distribuição Orla', short: 'ND-04', x: 100, z: 34, kind: 'junction', net: 'potavel' },
-  { id: 'dOeste', label: 'Distrito Oeste (consumo)', short: 'DIS-O', x: -124, z: -46, kind: 'demand', popShare: 0.22, net: 'potavel' },
-  { id: 'dNorte', label: 'Recife Antigo (consumo)', short: 'DIS-N', x: 34, z: -92, kind: 'demand', popShare: 0.18, net: 'potavel' },
-  { id: 'dCentro', label: 'Centro / Tecnológico (consumo)', short: 'DIS-C', x: -16, z: -68, kind: 'demand', popShare: 0.3, net: 'potavel' },
-  { id: 'dSul', label: 'Boa Vista (consumo)', short: 'DIS-S', x: 2, z: 96, kind: 'demand', popShare: 0.2, net: 'potavel' },
-  { id: 'dOrla', label: 'Orla (consumo)', short: 'DIS-E', x: 108, z: 44, kind: 'demand', popShare: 0.1, net: 'potavel' },
+  { id: 'dOeste', label: 'Distrito Oeste (consumo)', short: 'DIS-O', x: -124, z: -46, kind: 'demand', popShare: 0.2, net: 'potavel' },
+  { id: 'dNorte', label: 'Recife Antigo (consumo)', short: 'DIS-N', x: 34, z: -92, kind: 'demand', popShare: 0.17, net: 'potavel' },
+  { id: 'dCentro', label: 'Centro / Tecnológico (consumo)', short: 'DIS-C', x: -16, z: -68, kind: 'demand', popShare: 0.27, net: 'potavel' },
+  { id: 'dSul', label: 'Centro-Sul / Escola (consumo)', short: 'DIS-S', x: 2, z: 96, kind: 'demand', popShare: 0.15, net: 'potavel' },
+  { id: 'dBoaVista', label: 'Boa Vista / Habitação (consumo)', short: 'DIS-BV', x: -122, z: 91, kind: 'demand', popShare: 0.12, net: 'potavel' },
+  { id: 'dOrla', label: 'Orla (consumo)', short: 'DIS-E', x: 108, z: 44, kind: 'demand', popShare: 0.09, net: 'potavel' },
 
   // esgoto
   { id: 'esgotoRede', label: 'Coletor tronco de esgoto', short: 'CT-01', x: -58, z: -60, kind: 'junction', net: 'esgoto' },
@@ -136,6 +138,7 @@ export const WNODES: WNode[] = [
   // pluvial
   { id: 'captNorte', label: 'Galeria pluvial Norte', short: 'GP-N', x: 30, z: -136, kind: 'junction', net: 'pluvial' },
   { id: 'captParque', label: 'Galeria pluvial Parque', short: 'GP-P', x: -96, z: -30, kind: 'junction', net: 'pluvial' },
+  { id: 'captBoaVista', label: 'Galeria pluvial Boa Vista', short: 'GP-BV', x: -98, z: 120, kind: 'junction', net: 'pluvial' },
   { id: 'resPluvAlto', label: 'Reservatório Pluvial Alto', short: 'RP-01', x: -125, z: 12, kind: 'tank', padY: 6, capM3: 300, tankH: 7.8, tankD: 7, net: 'pluvial' },
   { id: 'resPluvBaixo', label: 'Reservatório Pluvial Baixo', short: 'RP-02', x: 40, z: 28, kind: 'tank', padY: 0.5, capM3: 180, tankH: 5.4, tankD: 6.5, net: 'pluvial' },
   { id: 'outfallPluv', label: 'Extravasor pluvial', short: 'EXP-01', x: 148, z: 40, kind: 'outfall', net: 'pluvial' },
@@ -159,12 +162,15 @@ export const WLINKS: WLink[] = [
   { id: 'L11', from: 'jSul', to: 'dSul', net: 'potavel', dMm: 150, label: 'Ramal Sul' },
   { id: 'L12', from: 'jSul', to: 'jOrla', net: 'potavel', dMm: 190, turbine: 'T2', label: 'Tronco Orla (válvula redutora substituída)' },
   { id: 'L13', from: 'jOrla', to: 'dOrla', net: 'potavel', dMm: 150, label: 'Ramal Orla' },
+  { id: 'L14', from: 'jOeste', to: 'jBoaVista', net: 'potavel', dMm: 250, label: 'Tronco Boa Vista' },
+  { id: 'L15', from: 'jBoaVista', to: 'dBoaVista', net: 'potavel', dMm: 150, label: 'Distribuição Boa Vista' },
 
   // —— esgoto sanitário ——
   { id: 'L20', from: 'dOeste', to: 'esgotoRede', net: 'esgoto', dMm: 200, label: 'Coletor Oeste' },
   { id: 'L21', from: 'dCentro', to: 'esgotoRede', net: 'esgoto', dMm: 200, label: 'Coletor Centro' },
   { id: 'L22', from: 'dNorte', to: 'esgotoRede', net: 'esgoto', dMm: 200, label: 'Coletor Norte' },
   { id: 'L23', from: 'dSul', to: 'esgotoRede', net: 'esgoto', dMm: 250, label: 'Coletor Sul' },
+  { id: 'L28', from: 'dBoaVista', to: 'esgotoRede', net: 'esgoto', dMm: 200, label: 'Coletor Boa Vista' },
   { id: 'L24', from: 'dOrla', to: 'eee', net: 'esgoto', dMm: 200, label: 'Coletor Orla' },
   { id: 'L25', from: 'esgotoRede', to: 'eee', net: 'esgoto', dMm: 300, label: 'Tronco interceptador' },
   { id: 'L26', from: 'eee', to: 'ete', net: 'esgoto', dMm: 350, pump: 'P2', label: 'Recalque para ETE' },
@@ -180,6 +186,7 @@ export const WLINKS: WLink[] = [
   { id: 'L41', from: 'captParque', to: 'resPluvAlto', net: 'pluvial', dMm: 400, label: 'Galeria Parque' },
   { id: 'L42', from: 'resPluvAlto', to: 'resPluvBaixo', net: 'pluvial', dMm: 500, turbine: 'T5', label: 'Gravidade entre reservatórios pluviais' },
   { id: 'L43', from: 'resPluvBaixo', to: 'outfallPluv', net: 'pluvial', dMm: 600, label: 'Extravasor' },
+  { id: 'L45', from: 'captBoaVista', to: 'resPluvAlto', net: 'pluvial', dMm: 500, label: 'Galeria Boa Vista' },
   { id: 'L44', from: 'resReuso', to: 'irrigacao', net: 'reuso', dMm: 160, label: 'Irrigação do parque' },
 ];
 
