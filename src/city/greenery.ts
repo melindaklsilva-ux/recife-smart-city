@@ -137,11 +137,17 @@ export function buildGreenery(occupied: Rect[]): { group: THREE.Group } {
     palms.push({ x, z, s: 0.95 + rnd() * 0.35, tone: rnd() });
   }
 
-  // —— mangue na foz ——
-  for (let i = 0; i < 90; i++) {
-    const x = -150 + rnd() * 250;
-    const z = -152 + rnd() * 8;
-    mangroves.push({ x, z, s: 0.75 + rnd() * 0.8 });
+  // —— manguezal nas duas margens do Capibaribe ——
+  for (let i = 0; i < 150; i++) {
+    const x = -285 + rnd() * 420;
+    const z = -152 + rnd() * 9; // margem sul, junto à cidade
+    if (x > 118) continue;
+    mangroves.push({ x, z, s: 0.7 + rnd() * 0.9 });
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = -290 + rnd() * 430;
+    const z = -196 - rnd() * 24; // margem norte (manguezal)
+    mangroves.push({ x, z, s: 0.75 + rnd() * 1.15 });
   }
 
   const group = new THREE.Group();
@@ -217,8 +223,7 @@ export function buildGreenery(occupied: Rect[]): { group: THREE.Group } {
     b.add(pad(-146, z, -104, z + 6, 0.14, 0x86ab6c));
     b.add(pad(66, z, 118, z + 6, 0.14, 0x86ab6c));
   }
-  // canteiro do calçadão
-  b.add(pad(131.5, -126, 146, 188, 0.1, 0xd8c9a4));
+  // o calçadão da orla tem piso próprio em beachfront.ts
   group.add(b.mesh(vcMaterial({ roughness: 0.95 }), false, true));
 
   return { group };
